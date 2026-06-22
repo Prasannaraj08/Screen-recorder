@@ -1,144 +1,304 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Raj Screen Recorder with Mic</title>
-  <meta http-equiv="refresh" content="0; url=#main" />
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: 'Roboto', sans-serif;
-      background-color: #121212;
-      color: white;
-      padding: 1.5rem;
-    }
-    header {
-      text-align: center;
-      padding: 1rem 0;
-      background-color: #1db954;
-      color: #121212;
-      font-size: 1.8rem;
-      font-weight: bold;
-      border-radius: 10px;
-    }
-    .service-info {
-      margin-top: 2rem;
-      background-color: #1e1e1e;
-      padding: 1.5rem;
-      border-radius: 12px;
-      text-align: center;
-    }
-    .service-info h2 {
-      color: #1db954;
-      margin-bottom: 0.8rem;
-    }
-    .service-info p {
-      color: #cccccc;
-      font-size: 1rem;
-      line-height: 1.6;
-    }
-    .mic-toggle {
-      margin: 1.5rem 0;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 1rem;
-    }
-    .mic-toggle label {
-      font-size: 1rem;
-      color: #cccccc;
-    }
-    .mic-toggle input[type="checkbox"] {
-      width: 40px;
-      height: 20px;
-      appearance: none;
-      background-color: #555;
-      outline: none;
-      border-radius: 20px;
-      position: relative;
-      cursor: pointer;
-    }
-    .mic-toggle input[type="checkbox"]::before {
-      content: '';
-      position: absolute;
-      width: 18px;
-      height: 18px;
-      background-color: white;
-      border-radius: 50%;
-      top: 1px;
-      left: 1px;
-      transition: 0.3s;
-    }
-    .mic-toggle input[type="checkbox"]:checked {
-      background-color: #1db954;
-    }
-    .mic-toggle input[type="checkbox"]:checked::before {
-      transform: translateX(20px);
-    }
-    .buttons {
-      margin-top: 1.5rem;
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-      align-items: center;
-    }
-    .btn {
-      padding: 0.9rem 2rem;
-      background-color: #1db954;
-      color: #121212;
-      border: none;
-      border-radius: 25px;
-      font-weight: bold;
-      font-size: 1rem;
-      cursor: pointer;
-      width: 80%;
-      max-width: 300px;
-      transition: background 0.3s ease;
-    }
-    .btn:hover {
-      background-color: #17a74a;
-    }
-    footer {
-      margin-top: 3rem;
-      text-align: center;
-      font-size: 0.85rem;
-      color: #888;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Screen Recorder</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: #f5f7fa;
+            padding: 30px;
+        }
+
+        h1 {
+            color: #333;
+        }
+
+        button {
+            padding: 12px 20px;
+            margin: 8px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        #startBtn {
+            background: #28a745;
+            color: white;
+        }
+
+        #pauseBtn {
+            background: #ffc107;
+        }
+
+        #resumeBtn {
+            background: #17a2b8;
+            color: white;
+        }
+
+        #stopBtn {
+            background: #dc3545;
+            color: white;
+        }
+
+        #timer {
+            margin-top: 15px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        video {
+            width: 85%;
+            margin-top: 20px;
+            border-radius: 10px;
+            box-shadow: 0px 4px 10px rgba(0,0,0,0.2);
+        }
+
+        #downloadLink {
+            display: none;
+            margin-top: 20px;
+            font-size: 18px;
+            text-decoration: none;
+        }
+    </style>
 </head>
+
 <body>
 
-<a id="main"></a>
-<header>Raj Groups Recorder</header>
+    <h1>🎥 Advanced Screen Recorder</h1>
 
-<div class="service-info">
-  <h2>Screen Recorder with Mic</h2>
-  <p>Record your screen activities with optional mic audio. Perfect for tutorials, gameplay, and presentations.</p>
-</div>
+    <button id="startBtn">Start Recording</button>
+    <button id="pauseBtn" disabled>Pause</button>
+    <button id="resumeBtn" disabled>Resume</button>
+    <button id="stopBtn" disabled>Stop</button>
 
-<div class="mic-toggle">
-  <label for="mic">Mic Audio</label>
-  <input type="checkbox" id="mic" />
-</div>
+    <div id="timer">Recording Time: 00:00</div>
 
-<div class="buttons">
-  <button class="btn" onclick="startRecording()">Start Recording</button>
-  <button class="btn" onclick="stopRecording()">Stop Recording</button>
-</div>
+    <br>
 
-<footer>&copy; 2025 Raj Groups. All rights reserved.</footer>
+    <a id="downloadLink">⬇ Download Recording</a>
 
-<script>
-  function startRecording() {
-    const micEnabled = document.getElementById('mic').checked;
-    alert("Recording started. Mic: " + (micEnabled ? "On" : "Off"));
-  }
-  function stopRecording() {
-    alert("Recording stopped.");
-  }
-</script>
+    <video id="preview" autoplay muted controls></video>
+
+    <script>
+
+        let mediaRecorder;
+        let recordedChunks = [];
+
+        let timerInterval;
+        let seconds = 0;
+
+        let screenStream;
+        let micStream;
+        let combinedStream;
+
+        const startBtn = document.getElementById("startBtn");
+        const pauseBtn = document.getElementById("pauseBtn");
+        const resumeBtn = document.getElementById("resumeBtn");
+        const stopBtn = document.getElementById("stopBtn");
+
+        const preview = document.getElementById("preview");
+        const downloadLink = document.getElementById("downloadLink");
+        const timer = document.getElementById("timer");
+
+        function updateTimer() {
+
+            seconds++;
+
+            const mins = String(Math.floor(seconds / 60)).padStart(2, "0");
+            const secs = String(seconds % 60).padStart(2, "0");
+
+            timer.textContent = `Recording Time: ${mins}:${secs}`;
+        }
+
+        async function startRecording() {
+
+            try {
+
+                screenStream =
+                    await navigator.mediaDevices.getDisplayMedia({
+                        video: true,
+                        audio: true
+                    });
+
+                micStream =
+                    await navigator.mediaDevices.getUserMedia({
+                        audio: true
+                    });
+
+                combinedStream = new MediaStream([
+                    ...screenStream.getVideoTracks(),
+                    ...screenStream.getAudioTracks(),
+                    ...micStream.getAudioTracks()
+                ]);
+
+                preview.srcObject = combinedStream;
+
+                recordedChunks = [];
+
+                let options = {};
+
+                if (
+                    MediaRecorder.isTypeSupported(
+                        "video/webm;codecs=vp9"
+                    )
+                ) {
+                    options = {
+                        mimeType: "video/webm;codecs=vp9",
+                        videoBitsPerSecond: 5000000
+                    };
+                }
+
+                mediaRecorder =
+                    new MediaRecorder(combinedStream, options);
+
+                mediaRecorder.ondataavailable = (event) => {
+
+                    if (event.data.size > 0) {
+                        recordedChunks.push(event.data);
+                    }
+                };
+
+                mediaRecorder.onstop = saveRecording;
+
+                mediaRecorder.start();
+
+                timerInterval =
+                    setInterval(updateTimer, 1000);
+
+                startBtn.disabled = true;
+                pauseBtn.disabled = false;
+                stopBtn.disabled = false;
+
+                screenStream
+                    .getVideoTracks()[0]
+                    .onended = () => {
+
+                    stopRecording();
+                };
+
+            }
+            catch (error) {
+
+                alert(
+                    "Unable to start recording.\n\n" +
+                    error.message
+                );
+            }
+        }
+
+        function pauseRecording() {
+
+            if (
+                mediaRecorder &&
+                mediaRecorder.state === "recording"
+            ) {
+
+                mediaRecorder.pause();
+
+                clearInterval(timerInterval);
+
+                pauseBtn.disabled = true;
+                resumeBtn.disabled = false;
+            }
+        }
+
+        function resumeRecording() {
+
+            if (
+                mediaRecorder &&
+                mediaRecorder.state === "paused"
+            ) {
+
+                mediaRecorder.resume();
+
+                timerInterval =
+                    setInterval(updateTimer, 1000);
+
+                pauseBtn.disabled = false;
+                resumeBtn.disabled = true;
+            }
+        }
+
+        function stopRecording() {
+
+            if (
+                mediaRecorder &&
+                mediaRecorder.state !== "inactive"
+            ) {
+                mediaRecorder.stop();
+            }
+
+            clearInterval(timerInterval);
+
+            if (combinedStream) {
+
+                combinedStream
+                    .getTracks()
+                    .forEach(track => track.stop());
+            }
+
+            startBtn.disabled = false;
+            pauseBtn.disabled = true;
+            resumeBtn.disabled = true;
+            stopBtn.disabled = true;
+        }
+
+        function saveRecording() {
+
+            clearInterval(timerInterval);
+
+            const blob =
+                new Blob(recordedChunks, {
+                    type: "video/webm"
+                });
+
+            const videoURL =
+                URL.createObjectURL(blob);
+
+            const now = new Date();
+
+            const filename =
+                `screen-recording-${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}-${now.getHours()}-${now.getMinutes()}.webm`;
+
+            preview.srcObject = null;
+            preview.src = videoURL;
+
+            downloadLink.href = videoURL;
+            downloadLink.download = filename;
+            downloadLink.style.display = "inline-block";
+
+            seconds = 0;
+            timer.textContent =
+                "Recording Time: 00:00";
+        }
+
+        startBtn.addEventListener(
+            "click",
+            startRecording
+        );
+
+        pauseBtn.addEventListener(
+            "click",
+            pauseRecording
+        );
+
+        resumeBtn.addEventListener(
+            "click",
+            resumeRecording
+        );
+
+        stopBtn.addEventListener(
+            "click",
+            stopRecording
+        );
+
+    </script>
 
 </body>
 </html>
